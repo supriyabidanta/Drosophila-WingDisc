@@ -29,7 +29,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     profiler = GProfiler(return_dataframe=True)
     for path in sorted(Path("dge_results").glob("DGE_*.csv")):
-        dge = pd.read_csv(path)
+        # The fly gene "nan" (nanchung) must not be read as a missing value.
+        dge = pd.read_csv(path, keep_default_na=False)
+        dge["names"] = dge["names"].replace("", "nan")
         # Compare against the genes that were tested, not the whole genome.
         background = sorted(dge["names"].unique())
         for group in ("iEC", "Ctrl"):
