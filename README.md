@@ -1,138 +1,65 @@
+# Single-nucleus RNA-seq of the Drosophila wing disc: iEC vs control
 
-# Single-Nucleus RNA-seq Analysis of Drosophila Wing Disc — iEC vs Control
-**Polyploidy, Senescence, and Spatial Pathway Enrichment**
+This project compares wing discs containing induced endocycling cells (iECs) with control discs. The question is whether polyploid iECs switch on programs that look like senescence, such as innate immune signalling (Toll, JAK-STAT) and stress responses. That is a hypothesis, and the current analysis does not settle it.
 
-This repository contains Jupyter notebooks analyzing single-nucleus RNA-seq data from Drosophila wing imaginal discs.  
-The focus is on comparing **induced Endocycling Cells (iECs)** versus **control** cells to uncover senescence-like transcriptional programs and spatial pathway activation.
+## Data
 
----
+| | Nuclei | With a tissue label |
+|---|---|---|
+| iEC | 15,494 | 15,494 |
+| Control | 13,199 | 12,834 |
 
-## Project Overview
+The matrices have 11,442 genes. Nuclei are labelled Pouch, Hinge, Notum, PE (peripodial epithelium) or Hemocytes.
 
-| Analysis Focus | Description |
-|:--------------|:------------|
-| Global Analysis | Full integration of merged datasets for pathway exploration across all cells. |
-| Condition-Specific | Direct comparison between iEC and control cells for differential pathways and spatial gene expression. |
+## What the analysis shows so far
 
----
+`code/dge_results/` compares iEC with control nuclei inside each tissue, using Wilcoxon tests in Scanpy. Genes counted below have an adjusted p-value under 0.05 and at least a two-fold change.
 
-## Notebooks Included
+| Tissue | Higher in iEC | Higher in control |
+|---|---|---|
+| Pouch | 166 | 583 |
+| Hinge | 48 | 112 |
+| Notum | 63 | 95 |
+| PE | 151 | 446 |
 
-### `CMG-Analysis-Integrating-merged.ipynb`
-- **Purpose**: Full dataset integration to explore enriched pathways across all cells.
-- **Key Steps**:
-  - Load pre-integrated single-cell AnnData object.
-  - UMAP visualization by cluster and condition.
-  - Marker identification for enriched clusters.
-  - Pathway enrichment analysis using GProfiler.
-  - Spatial mapping of pathways.
+These tables do not support the starting hypothesis:
 
-### `CMG-Analysis-Integrating-iEC-Ctrl.ipynb`
-- **Purpose**: iEC vs Control specific subset analysis.
-- **Key Steps**:
-  - Subset AnnData object.
-  - UMAP visualization focused on conditions.
-  - Differential gene expression and pathway enrichment.
-  - Spatial feature projection.
+- **JAK-STAT:** `Socs36E`, a standard target of this pathway, is *lower* in iEC in all four tissues (log2 fold change −0.9 to −1.4).
+- **Toll:** none of the Toll genes checked (`Drs`, `Dif`, `nec`, `spz`) pass the cut-offs in any tissue.
+- **Other consistent changes:** seven genes are higher in iEC in all four tissues (`CG17919`, `CG9095`, `Cpr49Ah`, `Drat`, `GstD3`, `cathD`, `rux`). `rux` blocks entry into mitosis, which fits endocycling cells.
 
----
+## Limitations
 
-## Biological Context
+- **One library per condition.** Every barcode comes from a single iEC or control library, so the tests treat nuclei as replicates. The p-values are too small, and a batch effect cannot be told apart from an iEC effect. These genes are candidates that need replicates.
+- **The two libraries differ in depth and make-up.** The median nucleus has 1,755 counts in iEC and 2,365 in control. Notum nuclei are 36% of iEC and 19% of control, and Pouch nuclei 13% and 28%. Both can shift the comparison.
+- **Quality control is light.** Doublets are not removed. The merged notebook picks variable genes with `seurat_v3` on log-normalised data, although that method expects raw counts. This affects the clusters and UMAPs, not the tables in `code/dge_results/`.
+- **The saved pathway results are not reliable.** `output/CMG_merged/enrichment_results/` was made from the 100 genes with the largest fold change per tissue. None of them passes an adjusted p-value of 0.05, and genes from both conditions were mixed. `code/enrichment.py` replaces that step. It has not been run yet, so there are no corrected pathway results here.
+- **The spatial maps are not measurements.** Single-nucleus data has no locations. The notebooks give each nucleus a random position on the tissue image, so `output/CMG_merged/spatial_maps/` cannot show where a gene is expressed.
+- **Tissue labels** were supplied with the data as CSV files. The method used to assign them is not recorded here.
 
-- **Goal**: Investigate whether polyploid iECs exhibit senescence-like transcriptional changes.
-- **Hypothesis**: iECs activate innate immune pathways (Toll, JAK-STAT) and stress responses similar to senescent cells.
-- **Significance**: Insights into how polyploidy, tissue regeneration, and cellular senescence intersect biologically.
+## Files
 
----
+| Path | Contents |
+|---|---|
+| `code/CMG-Analysis-Integrating-merged.ipynb` | Both conditions together: quality control, clustering, comparison of iEC with control |
+| `code/CMG-Analysis-Integrating-iEC-Ctrl.ipynb` | Each condition on its own: clustering and tissue markers |
+| `code/enrichment.py` | Pathway enrichment, split by direction and limited to significant genes |
+| `code/dge_results/` | iEC vs control tables per tissue |
+| `rds-to-mtx.R` | Converts a Seurat object to the matrix files in `data/` |
 
-## Methods Overview
-
-| Step | Method/Library |
-|:-----|:---------------|
-| Data Input | Preprocessed `.h5` single-nucleus RNA-seq files |
-| Visualization | UMAP, matplotlib, seaborn |
-| Clustering | Leiden clustering |
-| Marker Identification | `scanpy.rank_genes_groups` (Wilcoxon test) |
-| Pathway Enrichment | `gprofiler-official` (GProfiler queries) |
-| Spatial Mapping | `squidpy`, `scikit-image` for feature extraction and projection |
-
----
-
-## Tools and Libraries
-
-- `scanpy`
-- `numpy`
-- `pandas`
-- `seaborn`
-- `matplotlib`
-- `gprofiler-official`
-- `squidpy`
-- `scipy`
-- `scikit-image`
-
----
-
-## Requirements
-
-All Python dependencies are listed in `requirements.txt`.  
-To install them:
+## Run it
 
 ```bash
+git clone https://github.com/supriyabidanta/Drosophila-WingDisc.git
+cd Drosophila-WingDisc
 pip install -r requirements.txt
+jupyter lab
+
+# Pathway enrichment, uses the g:Profiler web service
+cd code
+python enrichment.py
 ```
-
-Example content of `requirements.txt`:
-
-```
-scanpy
-numpy
-pandas
-seaborn
-matplotlib
-gprofiler-official
-squidpy
-scipy
-scikit-image
-```
-
----
-
-## Key Outputs
-
-- UMAP plots colored by condition and clusters.
-- Pathway enrichment heatmaps and dotplots.
-- Spatial maps highlighting immune/stress pathway activation.
-
----
-
-## How to Reproduce
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/your-username/CMG-iEC-Analysis.git
-   cd CMG-iEC-Analysis
-   ```
-
-2. Install requirements:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. Launch JupyterLab:
-   ```bash
-   jupyter lab
-   ```
-
-4. Open either notebook:
-   - Full dataset analysis: `CMG-Analysis-Integrating-merged.ipynb`
-   - Focused iEC vs Control analysis: `CMG-Analysis-Integrating-iEC-Ctrl.ipynb`
-
----
 
 ## Author
 
-**Supriya Bidanta**  
-Computational Biology • Single-cell Genomics • Aging Research  
-[LinkedIn](#) | [GitHub](https://github.com/supriyabidanta)
-
----
+Supriya Bidanta, Indiana University Bloomington

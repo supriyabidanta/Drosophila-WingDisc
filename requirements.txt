@@ -8,3 +8,8 @@ squidpy
 scipy
 scikit-image
 scvi-tools
+gseapy
+scikit-misc
+leidenalg
+ipykernel
+jupyterlab
